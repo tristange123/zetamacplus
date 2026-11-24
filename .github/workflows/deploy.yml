@@ -150,11 +150,7 @@ jobs:
           node-version: 22
           cache: 'npm'
 
-      - name: Pull Vercel production env
-        run: npx vercel@latest pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-
-      - name: Build
-        run: npx vercel@latest build --prod --token=${{ secrets.VERCEL_TOKEN }}
-
+      # Build on Vercel, not the runner: sensitive env vars (e.g. BETTER_AUTH_URL) can't be pulled,
+      # so a local `vercel build` sees them as blank.
       - name: Deploy
-        run: npx vercel@latest deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: npx vercel@latest deploy --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
