@@ -1,5 +1,5 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+jest.mock("@/lib/training/fetchTrainingProblems", () => ({ __esModule: true, default: jest.fn() }));
+
 import {
     createGame,
     deleteGame,
@@ -18,26 +18,27 @@ test("versus backend supports a complete match and rematch lifecycle", () => {
     const game = createGame("sprint", host);
 
     try {
-        assert.equal(game.status, "waiting");
-        assert.equal(game.guest, null);
-        assert.equal(findPlayer(game, host.userId)?.socketId, host.socketId);
+        expect(game.status).toBe("waiting");
+        expect(game.guest).toBe(null);
+        expect(findPlayer(game, host.userId)?.socketId).toBe(host.socketId);
 
         const joined = joinGame(game.gameId, guest);
-        assert.equal(joined.status, "playing");
-        assert.equal(findPlayer(joined, guest.userId)?.username, guest.username);
+        expect(joined.status).toBe("playing");
+        expect(findPlayer(joined, guest.userId)?.username).toBe(guest.username);
 
         const originalProblems = joined.problems;
         markPlayerFinished(game.gameId, host.userId, 2, originalProblems.slice(0, 2));
-        assert.equal(game.status, "playing");
-        assert.equal(game.host.finished, true);
-        assert.equal(game.host.score, 2);
+        expect(game.status).toBe("playing");
+        expect(game.host.finished).toBe(true);
+        expect(game.host.score).toBe(2);
 
         markPlayerFinished(game.gameId, guest.userId, 1, originalProblems.slice(0, 1));
-        assert.equal(game.status, "finished");
+        expect(game.status).toBe("finished");
 
         const results = toResultsPayload(game);
-        assert.deepEqual(
+        expect(
             results.players.map(({ userId, score, finished }) => ({ userId, score, finished })),
+        ).toEqual(
             [
                 { userId: host.userId, score: 2, finished: true },
                 { userId: guest.userId, score: 1, finished: true },
@@ -45,21 +46,22 @@ test("versus backend supports a complete match and rematch lifecycle", () => {
         );
 
         const firstVote = requestRematch(game.gameId, host.userId);
-        assert.equal(firstVote.started, false);
-        assert.deepEqual(rematchReadyUserIds(game), [host.userId]);
+        expect(firstVote.started).toBe(false);
+        expect(rematchReadyUserIds(game)).toEqual([host.userId]);
 
         const secondVote = requestRematch(game.gameId, guest.userId);
-        assert.equal(secondVote.started, true);
-        assert.equal(game.status, "playing");
-        assert.notEqual(game.problems, originalProblems);
-        assert.deepEqual(rematchReadyUserIds(game), []);
+        expect(secondVote.started).toBe(true);
+        expect(game.status).toBe("playing");
+        expect(game.problems).not.toBe(originalProblems);
+        expect(rematchReadyUserIds(game)).toEqual([]);
 
         for (const player of [game.host, game.guest]) {
-            assert.ok(player);
-            assert.equal(player.score, 0);
-            assert.equal(player.finished, false);
-            assert.deepEqual(player.problemSet, []);
-            assert.equal(player.wantsRematch, false);
+            expect(player).toBeTruthy();
+            if (!player) continue;
+            expect(player.score).toBe(0);
+            expect(player.finished).toBe(false);
+            expect(player.problemSet).toEqual([]);
+            expect(player.wantsRematch).toBe(false);
         }
     }
     finally {
@@ -73,25 +75,23 @@ test("versus backend rejects invalid joins and finishes forfeited matches", () =
     const game = createGame("standard", host);
 
     try {
-        assert.throws(
+        expect(
             () => joinGame(game.gameId, { ...guest, userId: host.userId }),
-            /cannot join your own game/i,
-        );
+        ).toThrow(/cannot join your own game/i);
 
         joinGame(game.gameId, guest);
-        assert.throws(
+        expect(
             () => joinGame(game.gameId, {
                 userId: "third-id",
                 username: "Third",
                 socketId: "third-socket",
             }),
-            /no longer open/i,
-        );
+        ).toThrow(/no longer open/i);
 
         markPlayerFinished(game.gameId, host.userId, 1, game.problems.slice(0, 1));
         const forfeited = markPlayerForfeit(game.gameId, guest.userId);
-        assert.equal(forfeited?.status, "finished");
-        assert.equal(findPlayer(game, guest.userId)?.finished, true);
+        expect(forfeited?.status).toBe("finished");
+        expect(findPlayer(game, guest.userId)?.finished).toBe(true);
     }
     finally {
         deleteGame(game.gameId);

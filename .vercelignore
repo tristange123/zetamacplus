@@ -1,0 +1,19 @@
+# Keep direct CLI deploys (vercel deploy) matching what CI uploads from git
+.env*
+node_modules
+.next
+out
+build
+coverage
+test-results
+playwright-report
+blob-report
+playwright/.cache
+playwright/.auth
+src/generated/prisma
+notes.txt
+dockerCommands.txt
+*.pem
+*.tsbuildinfo
+next-env.d.ts
+docs

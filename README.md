@@ -39,7 +39,7 @@ Beyond the main four:
 - **Auth:** Better Auth
 - **Real-time:** Socket.IO, served from a custom Node server (`server.ts`)
 - **Email:** Resend
-- **Testing:** Playwright for end-to-end tests, Node's test runner for unit tests
+- **Testing:** Jest for unit tests, Playwright for end-to-end tests
 - **Deployment:** Docker
 
 ## Getting started
@@ -109,12 +109,11 @@ Vercel setup (one time): create the project, add the production env vars (`DATAB
 ## Testing
 
 ```bash
-npm run test:versus        # Versus backend unit tests
-npm run test:streak        # Daily streak unit tests
-npx playwright test        # End-to-end tests
+npm test                   # Jest unit tests (tests/unit)
+npx playwright test        # End-to-end tests (tests/specs)
 ```
 
-The Playwright suite builds and starts the app with `APP_ENV=test`, which loads `.env.test`. Point that file at a separate database, since the tests write to it.
+CI runs both suites on every push and pull request to `main`, and deploys only if both pass. The Playwright suite builds and starts the app with `APP_ENV=test`, which loads `.env.test`. Point that file at a separate database, since the tests write to it.
 
 ## Contributing
 

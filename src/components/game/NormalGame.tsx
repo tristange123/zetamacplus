@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useGameContext } from '@/app/gameContext'
 import { authClient } from '@/lib/auth/auth-client'
 import { createProblemSource, type ProblemConfig } from '@/lib/game/generateProblem'
@@ -19,7 +18,6 @@ type NormalGameProps = {
 
 // Ranked game: results are saved to the database and count towards stats
 export default function NormalGame({gameMode, timeFormat, problems}: NormalGameProps) {
-    const router = useRouter();
     const {updateTopScores} = useGameContext();
     const {data: session} = authClient.useSession();
     const isDaily = gameMode === "daily";
@@ -58,6 +56,7 @@ export default function NormalGame({gameMode, timeFormat, problems}: NormalGameP
             || !session
             || !session.user.emailVerified
             || savedResult.current === result
+            || result.endedEarly
         ) {
             return;
         }
@@ -133,8 +132,9 @@ export default function NormalGame({gameMode, timeFormat, problems}: NormalGameP
             game={game}
             onRestart={isDaily ? undefined : restart}
             onBack={isDaily ? undefined : () => {
+                // Still counts as an attempt, but the run itself isn't saved
                 updateTestsAttempted();
-                router.back();
+                game.endEarly();
             }}
         />
     );

@@ -5,9 +5,8 @@ import {ReactNode, useEffect, useRef, useState} from 'react';
 import {GameProvider} from './gameContext';
 import { authClient } from '@/lib/auth/auth-client';
 import { usePathname, useRouter } from 'next/navigation'
-import {BadgeCheck, Crown, ChartNoAxesCombined as Chart, LogOut, Play, Settings as SettingsIcon, Swords, UserRound} from 'lucide-react'
+import {Crown, ChartNoAxesCombined as Chart, LogOut, Play, Settings as SettingsIcon, UserRound} from 'lucide-react'
 import Link from 'next/link';
-import { versusEnabled } from '@/lib/features';
 import "./globals.css";
 import type { Metadata } from "next";
 
@@ -68,11 +67,19 @@ export default function LayoutClientSide({children, fontClassName}: LayoutProps)
       || pathname === "/otherGameModes"
       || (pathname.startsWith("/game") && !isVersusRoute);
   const navLinkClass = (active: boolean) =>
-      `flex items-center justify-center gap-1 border-b-2 rounded-md px-1.5 py-2 transition sm:gap-2 sm:px-3 ${
+      `flex items-center justify-center gap-1 rounded-md px-1.5 py-2 transition sm:gap-2 sm:px-3 ${
           active
-              ? "border-gray-900 text-gray-900"
-              : "border-transparent text-gray-600 hover:border-gray-300 hover:bg-gray-200 hover:text-gray-900"
+              ? "text-gray-900"
+              : "text-gray-600 hover:bg-gray-200 hover:text-gray-900"
       }`;
+  // Active nav icons are filled in instead of outlined
+  const navIconClass = (active: boolean) =>
+      `transition-[fill] ${active ? "fill-current" : "fill-transparent"}`;
+  const isLeaderboardRoute = pathname === "/leaderboard";
+  // Login/register, stats and settings all belong to the account icon
+  const isAccountRoute = pathname.startsWith("/login")
+      || pathname.startsWith("/stats")
+      || pathname.startsWith("/settings");
 
   async function clickSignOut() {
       setUserMenuOpen(false);
@@ -89,8 +96,16 @@ export default function LayoutClientSide({children, fontClassName}: LayoutProps)
           }
       }
 
+      function handleEscape(event: KeyboardEvent) {
+          if (event.key === "Escape") setUserMenuOpen(false);
+      }
+
       document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
+      document.addEventListener("keydown", handleEscape);
+      return () => {
+          document.removeEventListener("mousedown", handleClickOutside);
+          document.removeEventListener("keydown", handleEscape);
+      };
   }, [userMenuOpen]);
 
   useEffect(() => {
@@ -183,52 +198,23 @@ export default function LayoutClientSide({children, fontClassName}: LayoutProps)
                         )}
                     </div>
                     <div className="contents md:col-start-2 md:row-start-1 md:flex md:items-center md:justify-end md:gap-2">
-                    <div className="col-span-2 row-start-2 grid w-full grid-cols-3 items-center gap-3 text-xs font-medium sm:gap-4 md:flex md:w-auto md:gap-2">
+                    <div className="col-span-2 row-start-2 grid w-full grid-cols-2 items-center gap-3 text-xs font-medium sm:gap-4 md:flex md:w-auto md:gap-2">
                         <Link
                             href="/"
                             aria-label="Play"
                             title="Play"
                             className={navLinkClass(isPlayRoute)}
                         >
-                            <Play size={16} aria-hidden="true" />
+                            <Play size={16} className={navIconClass(isPlayRoute)} aria-hidden="true" />
                             <span>Play</span>
                         </Link>
-                        {versusEnabled ? (
-                            <Link
-                                href={userLoggedIn ? "/versusMenu" : "/login"}
-                                aria-label="Versus"
-                                title={userLoggedIn ? "Versus" : "Log in to play Versus"}
-                                className={navLinkClass(isVersusRoute)}
-                            >
-                                <Swords size={16} aria-hidden="true" />
-                                <span>Versus</span>
-                            </Link>
-                        ) : (
-                            <span
-                                role="link"
-                                aria-disabled="true"
-                                aria-label="Versus (temporarily down)"
-                                tabIndex={0}
-                                className="group/versus relative flex cursor-not-allowed items-center justify-center gap-1 border-b-2 border-transparent rounded-md px-1.5 py-2 text-gray-300 sm:gap-2 sm:px-3"
-                            >
-                                <Swords size={16} aria-hidden="true" />
-                                <span>Versus</span>
-                                <span
-                                    role="tooltip"
-                                    className="invisible pointer-events-none absolute top-full left-1/2 z-30 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-800 px-3 py-2 text-[0.65rem] font-normal leading-4 text-gray-100 opacity-0 shadow-lg transition-opacity group-hover/versus:visible group-hover/versus:opacity-100 group-focus/versus:visible group-focus/versus:opacity-100"
-                                >
-                                    Versus temporarily down
-                                </span>
-                            </span>
-                        )}
                         <Link
                             href="/leaderboard"
                             aria-label="Leaderboard"
                             title="Leaderboard"
-                            className={navLinkClass(pathname === "/leaderboard")}
+                            className={navLinkClass(isLeaderboardRoute)}
                         >
-                            <Crown size={16} aria-hidden="true" />
-                            <span>Leaderboard</span>
+                            <Crown size={16} className={navIconClass(isLeaderboardRoute)} aria-hidden="true" />
                         </Link>
                     </div>
                     <div className="col-start-2 row-start-1 flex items-center justify-end text-xs font-medium md:ml-1 md:border-l md:border-gray-300 md:pl-3">
@@ -237,9 +223,11 @@ export default function LayoutClientSide({children, fontClassName}: LayoutProps)
                                 href="/login"
                                 aria-label="Login"
                                 title="Login"
-                                className="flex items-center justify-center gap-1 rounded-md px-1.5 py-2 text-gray-600 transition hover:bg-gray-200 hover:text-gray-900 sm:gap-2 sm:px-3"
+                                className={`flex items-center justify-center gap-1 rounded-md px-1.5 py-2 transition hover:bg-gray-200 hover:text-gray-900 sm:gap-2 sm:px-3 ${
+                                    isAccountRoute ? "text-gray-900" : "text-gray-600"
+                                }`}
                             >
-                                <UserRound size={18} aria-label="Not logged in" />
+                                <UserRound size={18} className={navIconClass(isAccountRoute)} aria-label="Not logged in" />
                             </Link>
                         )}
                         {userLoggedIn && (
@@ -251,22 +239,27 @@ export default function LayoutClientSide({children, fontClassName}: LayoutProps)
                                     aria-expanded={userMenuOpen}
                                     title={userVerified ? "Verified account" : "User menu"}
                                     onClick={() => setUserMenuOpen((open) => !open)}
-                                    className="relative flex items-center justify-center rounded-md px-1.5 py-2 text-gray-600 transition hover:bg-gray-200 hover:text-gray-900 focus:bg-gray-200 focus:text-gray-900 sm:px-3"
+                                    className={`relative flex items-center justify-center rounded-md px-1.5 py-2 transition hover:bg-gray-200 hover:text-gray-900 focus:bg-gray-200 focus:text-gray-900 sm:px-3 ${
+                                        isAccountRoute ? "text-gray-900" : "text-gray-600"
+                                    }`}
                                 >
-                                    <UserRound size={18} aria-hidden="true" />
-                                    {userVerified && (
-                                        <BadgeCheck
-                                            size={13}
-                                            className="absolute bottom-0.5 right-0 text-green-600 sm:right-1.5"
-                                            aria-label="Email verified"
-                                        />
-                                    )}
+                                    <UserRound size={18} className={navIconClass(isAccountRoute)} aria-hidden="true" />
                                 </button>
                                 <div
                                     role="menu"
-                                    className={`absolute right-0 top-full z-[100] w-44 pt-2 ${userMenuOpen ? "block" : "hidden"}`}
+                                    aria-hidden={!userMenuOpen}
+                                    className={`absolute right-0 top-full z-[100] w-44 origin-top-right pt-2 transition-[opacity,translate,scale,visibility] ease-out motion-reduce:transition-none ${
+                                        userMenuOpen
+                                            ? "visible translate-y-0 scale-100 opacity-100 duration-200"
+                                            : "invisible pointer-events-none -translate-y-2 scale-95 opacity-0 duration-150"
+                                    }`}
                                 >
-                                    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                                    {/* Items drop in one after another when the menu opens */}
+                                    <div className={`overflow-hidden rounded-lg border border-gray-200 bg-white p-1 shadow-lg *:transition-[opacity,translate,background-color,color] *:duration-200 *:ease-out motion-reduce:*:transition-none [&>*:nth-child(2)]:delay-[40ms] [&>*:nth-child(3)]:delay-[80ms] ${
+                                        userMenuOpen
+                                            ? "*:translate-y-0 *:opacity-100"
+                                            : "*:-translate-y-1 *:opacity-0"
+                                    }`}>
                                         {canViewStats ? (
                                             <Link
                                                 href="/stats"

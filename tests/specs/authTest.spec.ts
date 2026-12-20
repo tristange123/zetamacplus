@@ -7,7 +7,7 @@ import LoginPage from '../pages/LoginPage'
 test('Initial Load', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'ZETAMAC+' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Standard 2 min' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('selected-mode')).toHaveText('Standard');
   await expect(page.getByLabel('Answer preview')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
 });

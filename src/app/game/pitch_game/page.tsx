@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
     getRandomPitch,
     PITCHES,
@@ -20,7 +19,6 @@ function getTimestamp() {
 }
 
 export default function PitchGame() {
-    const router = useRouter();
     const { showScore, showTimer } = useGameContext();
     const [currentPitch, setCurrentPitch] = useState<Pitch | null>(null);
     const [score, setScore] = useState(0);
@@ -102,6 +100,25 @@ export default function PitchGame() {
         nextProblemTimeout.current = window.setTimeout(() => {
             presentProblem(currentPitch);
         }, correct ? 600 : 1200);
+    }
+
+    // Back button mid-run: show results for what was played so far
+    function endEarly() {
+        if (!started || finished.current) return;
+
+        finished.current = true;
+        answerLocked.current = true;
+        if (nextProblemTimeout.current !== null) {
+            window.clearTimeout(nextProblemTimeout.current);
+        }
+        const elapsed = Math.min((getTimestamp() - startedAt.current) / 1000, PITCH_GAME_DURATION);
+        setResults({
+            score: scoreRef.current,
+            duration: PITCH_GAME_DURATION,
+            attempts: attempts.current,
+            endedEarly: true,
+            timePlayed: Math.max(Math.ceil(elapsed), 1),
+        });
     }
 
     function replayPitch() {
@@ -227,7 +244,7 @@ export default function PitchGame() {
                     </button>
                     <button
                         type="button"
-                        onClick={() => router.back()}
+                        onClick={endEarly}
                         aria-label="Back"
                         title="Back"
                         className="p-1 text-gray-300 transition hover:text-gray-500"

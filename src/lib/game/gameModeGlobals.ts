@@ -78,6 +78,9 @@ export const EXTRA_GAME_MODES: Record<ExtraGameModeName, {timeFormat: number}> =
     'chaos': {
         timeFormat: 120,
     },
+    'binary': {
+        timeFormat: 120,
+    },
     'training': {
         timeFormat: 60
     }

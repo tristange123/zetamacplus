@@ -2,8 +2,8 @@
 
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 
-// moving average points per 2 minutes
-function PPM(solveTimes: number[], totalTime: number) {
+// Moving average solve rate, scaled to solves per `rateScale` seconds (the mode's full length)
+function PPM(solveTimes: number[], totalTime: number, rateScale: number) {
     const res = [{ time: 0, score: 0 }];
 
     for (let i = 1; i <= totalTime; i++) {
@@ -21,7 +21,7 @@ function PPM(solveTimes: number[], totalTime: number) {
                 return x < i + 3 && x > i - 3;
             }).length / 6;
         }
-        res.push({ time: i, score: totalTime * rate });
+        res.push({ time: i, score: rateScale * rate });
     }
     return res;
 }
@@ -60,15 +60,17 @@ export function getCumulativeSolveTimes(problems: { solveTime: number | null }[]
 type SolveRateChartProps = {
     problems: { solveTime: number | null }[],
     timeFormat: number,
+    // Seconds actually played when the run ended early; the x axis spans this instead of timeFormat
+    timePlayed?: number,
     compact?: boolean,
 }
 
-export default function SolveRateChart({ problems, timeFormat, compact = false }: SolveRateChartProps) {
+export default function SolveRateChart({ problems, timeFormat, timePlayed, compact = false }: SolveRateChartProps) {
     const solveTimes = getCumulativeSolveTimes(problems);
     // Stored runs may not know their exact length (e.g. custom), so never cut off the last solve.
-    const totalTime = Math.max(timeFormat, Math.ceil(solveTimes.at(-1) ?? 0));
+    const totalTime = Math.max(timePlayed ?? timeFormat, Math.ceil(solveTimes.at(-1) ?? 0));
 
-    const rawSolveRates = PPM(solveTimes, totalTime);
+    const rawSolveRates = PPM(solveTimes, totalTime, Math.max(timeFormat, totalTime));
     const solveRatesAlpha02 = exponentialSmoothing(rawSolveRates, 0.2);
     const solveRatesAlpha07 = exponentialSmoothing(rawSolveRates, 1);
     const solveRates = solveRatesAlpha02.map((point, index) => ({

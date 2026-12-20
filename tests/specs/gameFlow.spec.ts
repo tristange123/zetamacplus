@@ -55,9 +55,12 @@ test('Sprint game flow', async ({ page }) => {
   await expect(
     page.getByRole('navigation').getByText(username, { exact: true }),
   ).toBeVisible();
-  await expect(page.getByLabel('Email verified')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'User menu' })).toHaveAttribute('title', 'Verified account');
 
-  await page.getByRole('button', { name: /^Sprint/ }).click();
+  // Standard -> Rapid -> Sprint
+  await page.getByRole('button', { name: 'Next mode' }).click();
+  await page.getByRole('button', { name: 'Next mode' }).click();
+  await expect(page.getByTestId('selected-mode')).toHaveText('Sprint');
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page).toHaveURL('/game/sprint');
 
@@ -104,7 +107,10 @@ test('Sprint game flow without an account', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('navigation').getByRole('link', { name: 'Login' })).toBeVisible();
 
-  await page.getByRole('button', { name: /^Sprint/ }).click();
+  // Standard -> Rapid -> Sprint
+  await page.getByRole('button', { name: 'Next mode' }).click();
+  await page.getByRole('button', { name: 'Next mode' }).click();
+  await expect(page.getByTestId('selected-mode')).toHaveText('Sprint');
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page).toHaveURL('/game/sprint');
 

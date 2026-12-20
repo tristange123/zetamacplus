@@ -11,6 +11,7 @@ import SolveRateChart from './SolveRateChart'
 import {
     ArrowLeft,
     Asterisk,
+    Binary,
     BrainCircuit,
     Calculator,
     Clock,
@@ -40,6 +41,7 @@ const GAME_MODE_ICONS: Record<GameModeName, LucideIcon> = {
     lcm: Asterisk,
     linear: Variable,
     chaos: Shuffle,
+    binary: Binary,
     training: Dumbbell
 };
 
@@ -194,6 +196,11 @@ export default function GameResults({
                                 />
                             )}
                         </h2>
+                        {result.endedEarly && (
+                            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs text-gray-400">
+                                Ended early
+                            </span>
+                        )}
                         {gameMode === "daily" && dailyStreak !== null && (
                             <span
                                 className="absolute right-4 top-3 flex items-center gap-1 text-sm font-semibold text-gray-700"
@@ -213,7 +220,7 @@ export default function GameResults({
 
                 <div className="rounded-xl border border-gray-200 bg-white p-1 md:p-5">
                     <div className="h-64 w-full md:h-72">
-                        <SolveRateChart problems={problemList} timeFormat={timeFormat} />
+                        <SolveRateChart problems={problemList} timeFormat={timeFormat} timePlayed={result.timePlayed} />
                     </div>
                 </div>
 

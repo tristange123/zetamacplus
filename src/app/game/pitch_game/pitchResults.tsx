@@ -18,7 +18,8 @@ function formatSolveTime(seconds: number): string {
     return `${seconds.toFixed(1)}s`;
 }
 
-function correctAnswersPerTwoMinutes(answerTimes: number[], totalTime: number) {
+// Solves per `rateScale` seconds (the full game length), sampled each second up to totalTime
+function correctAnswersPerTwoMinutes(answerTimes: number[], totalTime: number, rateScale: number) {
     const rates = [{ time: 0, score: 0 }];
 
     for (let second = 1; second <= totalTime; second++) {
@@ -31,7 +32,7 @@ function correctAnswersPerTwoMinutes(answerTimes: number[], totalTime: number) {
         } else {
             rate = answerTimes.filter((time) => time < second + 3 && time > second - 3).length / 6;
         }
-        rates.push({ time: second, score: totalTime * rate });
+        rates.push({ time: second, score: rateScale * rate });
     }
 
     return rates;
@@ -60,7 +61,8 @@ export default function PitchResults({ results, onRestart }: PitchResultsProps) 
     const correctAnswerTimes = results.attempts
         .filter((attempt) => attempt.correct)
         .map((attempt) => attempt.elapsedTime);
-    const rawRates = correctAnswersPerTwoMinutes(correctAnswerTimes, results.duration);
+    const chartTime = results.timePlayed ?? results.duration;
+    const rawRates = correctAnswersPerTwoMinutes(correctAnswerTimes, chartTime, results.duration);
     const smoothedRates = smooth(rawRates, 0.2);
     const unsmoothedRates = smooth(rawRates, 1);
     const chartData = smoothedRates.map((point, index) => ({
@@ -70,7 +72,7 @@ export default function PitchResults({ results, onRestart }: PitchResultsProps) 
     }));
     const timeTicks = Array.from(
         { length: 5 },
-        (_, index) => Number(((results.duration / 4) * index).toFixed(2)),
+        (_, index) => Number(((chartTime / 4) * index).toFixed(2)),
     );
 
     return (
@@ -80,10 +82,15 @@ export default function PitchResults({ results, onRestart }: PitchResultsProps) 
                     <div className="flex aspect-square h-20 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white shadow-sm md:h-24">
                         <Music className="h-9 w-9 text-gray-600 md:h-11 md:w-11" aria-label="Pitch game" />
                     </div>
-                    <div className="flex min-w-0 flex-1 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 shadow-sm">
+                    <div className="relative flex min-w-0 flex-1 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 shadow-sm">
                         <h1 className="text-2xl font-semibold tracking-tight text-gray-800 md:text-3xl">
                             Score: {results.score}
                         </h1>
+                        {results.endedEarly && (
+                            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs text-gray-400">
+                                Ended early
+                            </span>
+                        )}
                     </div>
                 </div>
 
@@ -95,7 +102,7 @@ export default function PitchResults({ results, onRestart }: PitchResultsProps) 
                                 <XAxis
                                     dataKey="time"
                                     type="number"
-                                    domain={[0, results.duration]}
+                                    domain={[0, chartTime]}
                                     ticks={timeTicks}
                                     tick={{ fill: "#4b5563", fontSize: 12 }}
                                 />

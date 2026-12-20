@@ -63,7 +63,7 @@ export default function generateVector(problem: Problem): number[] {
     }
 
     if (operation == "+"){
-        if (firstNum % 10 + secondNum % 10){
+        if (firstNum % 10 + secondNum % 10 > 9){
             vector[4] = 1
         }
         if (firstNum + secondNum > 100){

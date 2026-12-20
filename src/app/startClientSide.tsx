@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { type MainGameModeName } from '@/types/frontendTypes'
-import { ArrowRight, Calculator, CalendarDays, Check, Dumbbell, Flame, Info, Lock, Mail, Rabbit, Shapes, Skull, SlidersHorizontal, SportShoe, Wrench, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Calculator, ChevronLeft, ChevronRight, CalendarDays, Check, Dumbbell, Flame, Info, Lock, Mail, Rabbit, Shapes, Skull, SlidersHorizontal, SportShoe, Wrench, type LucideIcon } from 'lucide-react'
 import Link from 'next/link';
 import { type ModeStandings } from '@/lib/profile/modeStandings'
 import { TRAINING_UNLOCK_STANDARD_GAMES } from '@/lib/game/gameModeGlobals'
@@ -23,6 +23,8 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
     const router = useRouter();
 
     const [gameModeInput, setGameModeInput] = useState<MainGameModeName>('standard');
+    // Which way the mode selector last moved; picks the slide-in direction. Null until the first change.
+    const [slideDirection, setSlideDirection] = useState<'next' | 'prev' | null>(null);
     const [isStarting, setIsStarting] = useState(false);
     const [dailyStatus, setDailyStatus] = useState<DailyStatus>('loading');
     const [dailyScore, setDailyScore] = useState<number | null>(null);
@@ -69,6 +71,22 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
         return () => controller.abort();
     }, [userLoggedIn]);
 
+    // Left/right arrow keys switch modes, unless the user is typing somewhere
+    useEffect(() => {
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const target = event.target as HTMLElement | null;
+            if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+
+            event.preventDefault();
+            cycleMainMode(event.key === 'ArrowRight' ? 1 : -1);
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    });
+
     const dailyCompleted = dailyStatus === 'completed';
     const dailyAvailable = dailyStatus === 'available';
 
@@ -104,8 +122,15 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
         },
     };
 
-    function selectMainMode(mode: MainGameModeName) {
-        setGameModeInput(mode);
+    const mainModes = Object.keys(gameModeDisplay) as MainGameModeName[];
+
+    // Steps through the modes in order, wrapping at either end
+    function cycleMainMode(step: 1 | -1) {
+        setSlideDirection(step === 1 ? 'next' : 'prev');
+        setGameModeInput((current) => {
+            const index = mainModes.indexOf(current);
+            return mainModes[(index + step + mainModes.length) % mainModes.length];
+        });
     }
 
     async function startGame(mode: MainGameModeName | 'daily') {
@@ -125,7 +150,7 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
             ? 'Checking availability…'
             : dailyStatus === 'error'
                 ? 'Unavailable right now'
-                : 'One shared challenge';
+                : null;
     const showDailyStreak = dailyStatus !== 'loading' && dailyStatus !== 'error';
     const selectedExample = gameModeDisplay[gameModeInput].example;
 
@@ -153,11 +178,13 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
                                 </span>
                             )}
                         </p>
-                        <p className="mt-0.5 truncate text-xs text-gray-500">{dailyDescription}</p>
+                        {dailyDescription && (
+                            <p className="mt-0.5 truncate text-xs text-gray-500">{dailyDescription}</p>
+                        )}
                     </div>
                     {dailyCompleted ? (
-                        <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-500">
-                            <Check size={16} aria-hidden="true" />
+                        <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-500">
+                            <Check size={14} aria-hidden="true" />
                             Done
                         </span>
                     ) : (
@@ -165,10 +192,10 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
                             type="button"
                             disabled={!dailyAvailable || isStarting}
                             onClick={() => void startGame('daily')}
-                            className="group flex shrink-0 items-center gap-2 rounded-md border border-gray-900 px-4 py-2.5 text-sm font-semibold text-gray-900 transition hover:bg-gray-900 hover:text-white disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-400 disabled:hover:bg-transparent"
+                            className="group flex shrink-0 items-center gap-2 rounded-md border border-gray-900 px-3 py-2 text-xs font-semibold text-gray-900 transition hover:bg-gray-900 hover:text-white disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-400 disabled:hover:bg-transparent"
                         >
                             Play
-                            <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                            <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                         </button>
                     )}
                 </div>
@@ -197,9 +224,9 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
                     </span>
                     <span className="min-w-0 flex-1">
                         <span className="block text-base font-semibold text-gray-900">Daily</span>
-                        <span className="block text-xs text-gray-500">
-                            {userLoggedIn ? dailyDescription : 'One shared challenge'}
-                        </span>
+                        {userLoggedIn && dailyDescription && (
+                            <span className="block text-xs text-gray-500">{dailyDescription}</span>
+                        )}
                     </span>
                     {userLoggedIn && showDailyStreak && (
                         <span
@@ -218,13 +245,13 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
                 {!userLoggedIn ? (
                     <Link
                         href="/login"
-                        className="mt-4 flex w-full items-center justify-center rounded-md border border-gray-300 py-2 text-sm font-semibold text-gray-600 transition hover:border-gray-900 hover:text-gray-900"
+                        className="mt-3 flex w-full items-center justify-center rounded-md border border-gray-300 py-1.5 text-xs font-semibold text-gray-600 transition hover:border-gray-900 hover:text-gray-900"
                     >
                         Log in to play
                     </Link>
                 ) : dailyCompleted ? (
-                    <span className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-md bg-gray-100 py-2 text-sm font-semibold text-gray-500">
-                        <Check size={16} aria-hidden="true" />
+                    <span className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-md bg-gray-100 py-1.5 text-xs font-semibold text-gray-500">
+                        <Check size={14} aria-hidden="true" />
                         Done for today
                     </span>
                 ) : (
@@ -232,10 +259,10 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
                         type="button"
                         disabled={!dailyAvailable || isStarting}
                         onClick={() => void startGame('daily')}
-                        className="group mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-gray-900 py-2 text-sm font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
+                        className="group mt-3 flex w-full items-center justify-center gap-1.5 rounded-md bg-gray-900 py-1.5 text-xs font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
                     >
                         Play
-                        <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                        <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </button>
                 )}
             </div>
@@ -413,66 +440,68 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
         >
                 <div className={`absolute left-0 right-0 top-[13%] ${sidebarOffset}`}>
                     <div className="mx-auto w-full max-w-3xl px-3 md:px-6">
-                        <div className="grid grid-cols-4 border-b border-gray-200">
-                            {(Object.keys(gameModeDisplay) as MainGameModeName[]).map((mode) => {
-                                const modeDetails = gameModeDisplay[mode];
-                                const ModeIcon = modeDetails.icon;
-                                const isSelected = mode === gameModeInput;
+                        {(() => {
+                            const modeDetails = gameModeDisplay[gameModeInput];
+                            const ModeIcon = modeDetails.icon;
+                            const arrowButton = 'group/arrow rounded-lg p-2.5 text-gray-400 transition duration-150 ease-out hover:bg-gray-100 hover:text-gray-900 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-800 motion-reduce:transition-none';
+                            const slideClass = slideDirection === 'next'
+                                ? 'mode-slide-next'
+                                : slideDirection === 'prev'
+                                    ? 'mode-slide-prev'
+                                    : '';
 
-                                return (
+                            return (
+                                <div className="mx-auto flex w-fit items-center justify-center gap-4 rounded-xl border border-gray-200 bg-white px-3 py-4 shadow-sm transition duration-200 ease-out hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:gap-6 sm:px-5">
                                     <button
-                                        key={mode}
                                         type="button"
-                                        aria-pressed={isSelected}
-                                        onClick={() => selectMainMode(mode)}
-                                        className={`relative px-1 pb-4 pt-2 text-center transition-colors ${
-                                            isSelected
-                                                ? 'text-gray-900'
-                                                : 'text-gray-400 hover:text-gray-600'
-                                        }`}
+                                        aria-label="Previous mode"
+                                        onClick={() => cycleMainMode(-1)}
+                                        className={arrowButton}
                                     >
-                                        <span className="flex items-center justify-center gap-1.5 text-sm font-semibold sm:gap-2 sm:text-base">
-                                            <ModeIcon size={16} aria-hidden="true" />
-                                            <span>{modeDetails.label}</span>
+                                        <ChevronLeft size={22} className="transition-transform duration-150 group-hover/arrow:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+                                    </button>
+
+                                    <div key={gameModeInput} className={`w-48 text-center sm:w-60 ${slideClass}`} aria-live="polite">
+                                        <span className="flex items-center justify-center gap-2.5 text-xl font-semibold text-gray-900 sm:text-2xl">
+                                            <ModeIcon size={22} aria-hidden="true" />
+                                            <span data-testid="selected-mode">{modeDetails.label}</span>
                                             <span className="group/info relative inline-flex">
                                                 <Info
-                                                    size={11}
+                                                    size={14}
                                                     className="text-gray-300 transition-colors group-hover/info:text-gray-500"
                                                     aria-hidden="true"
                                                 />
                                                 <span
                                                     role="tooltip"
-                                                    className={`invisible pointer-events-none absolute top-full z-30 mt-2 w-56 whitespace-pre-line rounded-md bg-gray-800 px-3 py-2 text-left text-[0.65rem] font-normal leading-4 text-gray-100 opacity-0 shadow-lg transition-opacity group-hover/info:visible group-hover/info:opacity-100 ${
-                                                        mode === 'standard'
-                                                            ? 'left-0'
-                                                            : mode === 'hard'
-                                                                ? 'right-0'
-                                                                : 'left-1/2 -translate-x-1/2'
-                                                    }`}
+                                                    className="invisible pointer-events-none absolute left-1/2 top-full z-30 mt-2 w-56 -translate-x-1/2 whitespace-pre-line rounded-md bg-gray-800 px-3 py-2 text-left text-[0.65rem] font-normal leading-4 text-gray-100 opacity-0 shadow-lg transition-opacity group-hover/info:visible group-hover/info:opacity-100"
                                                 >
                                                     {modeDetails.tooltip}
                                                 </span>
                                             </span>
                                         </span>
-                                        <span className={`mt-1 block text-[0.65rem] sm:text-xs ${
-                                            isSelected ? 'text-gray-500' : 'text-gray-300'
-                                        }`}>
+                                        <span className="mt-1 block text-sm text-gray-500">
                                             {modeDetails.duration}
                                         </span>
-                                        {isSelected && (
-                                            <span className="absolute -bottom-px left-1/2 h-0.5 w-10 -translate-x-1/2 rounded-full bg-gray-800" />
-                                        )}
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        aria-label="Next mode"
+                                        onClick={() => cycleMainMode(1)}
+                                        className={arrowButton}
+                                    >
+                                        <ChevronRight size={22} className="transition-transform duration-150 group-hover/arrow:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                                     </button>
-                                );
-                            })}
-                        </div>
+                                </div>
+                            );
+                        })()}
                     </div>
                 </div>
 
                 <div className="absolute left-1/2 top-[40%] w-screen -translate-x-1/2 -translate-y-1/2 bg-gray-200 py-6 md:py-8">
                     <div className={`mx-auto grid max-w-6xl grid-cols-2 items-center gap-3 px-4 md:gap-4 md:px-6 ${hasSidebar ? 'lg:pl-[15.5rem] xl:pl-[17.5rem] 2xl:pl-[19.5rem]' : ''}`}>
                         <span className="flex justify-self-end whitespace-nowrap text-3xl font-semibold tracking-tight text-gray-300 sm:text-4xl md:text-5xl">
-                            <span className="inline-block w-36 text-center sm:w-44 md:w-56">
+                            <span key={gameModeInput} className={`inline-block w-36 text-center sm:w-44 md:w-56 ${slideDirection ? 'mode-example-fade' : ''}`}>
                                 {selectedExample}
                             </span>
                             <span className="text-gray-900" aria-hidden="true">=</span>

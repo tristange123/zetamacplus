@@ -114,6 +114,13 @@ export function generateLinearProblem(orderNumber: number): Problem {
     return {'operation': 'linear', 'firstNum': a, 'secondNum': b, 'answer': x, 'statement': `${formatLinearLeft(a, b)} = ${c}`, 'solveTime': null, orderNumber};
 }
 
+// Convert n in [1, 128] to binary. The answer is the binary digits read as a base-10 number
+// (13 -> 1101), so the normal numeric answer check works and leading zeros are ignored.
+export function generateBinaryProblem(orderNumber: number): Problem {
+    const n = randomInt(1, 128);
+    return {'operation': 'binary', 'firstNum': n, 'secondNum': 2, 'answer': Number(n.toString(2)), 'statement': `${n}₁₀ = `, 'solveTime': null, orderNumber};
+}
+
 // Every problem type, picked with equal odds: standard, rapid, sprint, hard, gcd, lcm, linear
 const CHAOS_SOURCES: ((orderNumber: number) => Problem)[] = [
     (orderNumber) => generateProblem(BOUNDS['medium'], orderNumber),
@@ -140,6 +147,7 @@ export type ProblemConfig =
     | {kind: 'lcm'}
     | {kind: 'linear'}
     | {kind: 'chaos'}
+    | {kind: 'binary'}
 
 
 export function createProblemSource(config: ProblemConfig): ProblemSource {
@@ -156,6 +164,8 @@ export function createProblemSource(config: ProblemConfig): ProblemSource {
             return generateLinearProblem;
         case 'chaos':
             return generateChaosProblem;
+        case 'binary':
+            return generateBinaryProblem;
         
     }
 }

@@ -8,6 +8,10 @@ export type GameResult = {
     score: number,
     timeFormat: number,
     problems: Problem[],
+    // True when the player left with the back button; these runs are never saved
+    endedEarly?: boolean,
+    // Whole seconds actually played, set only for runs that ended early
+    timePlayed?: number,
 }
 
 type TimedGameOptions = {
@@ -78,6 +82,21 @@ export function useTimedGame({timeFormat, nextProblem, onFinish}: TimedGameOptio
         return () => window.clearInterval(timeId);
     }, [round, timeFormat]);
 
+    // Back button mid-run: show results for what was played so far, without onFinish
+    function endEarly() {
+        if (round === 0 || result) return;
+
+        const elapsed = Math.min((Date.now() - startTime.current) / 1000, timeFormat);
+        setRound(0);
+        setResult({
+            score: pastProblems.current.length,
+            timeFormat,
+            problems: pastProblems.current,
+            endedEarly: true,
+            timePlayed: Math.max(Math.ceil(elapsed), 1),
+        });
+    }
+
     function checkValue(val: string) {
         setDisplay(val);
         if (!currProblem || result || Number(val) !== currProblem.answer) return;
@@ -105,6 +124,7 @@ export function useTimedGame({timeFormat, nextProblem, onFinish}: TimedGameOptio
         result,
         checkValue,
         restart: start,
+        endEarly,
     };
 }
 

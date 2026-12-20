@@ -20,6 +20,10 @@ export type PitchGameResults = {
     score: number;
     duration: number;
     attempts: PitchAttempt[];
+    // True when the player left with the back button
+    endedEarly?: boolean;
+    // Whole seconds actually played, set only for runs that ended early
+    timePlayed?: number;
 };
 
 export const PITCHES: Pitch[] = [

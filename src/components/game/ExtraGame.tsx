@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { createProblemSource, type ProblemConfig } from '@/lib/game/generateProblem'
 import { type TrainingCoefficient } from '@/lib/training/bayes'
 import { type ExtraGameModeName } from '@/types/frontendTypes'
@@ -18,7 +17,6 @@ type ExtraGameProps = {
 
 // Extra games are unranked; training runs are still saved to improve the model.
 export default function ExtraGame({gameMode, timeFormat, problems, trainingCoefficients}: ExtraGameProps) {
-    const router = useRouter();
     const savedTrainingResult = useRef<GameResult | null>(null);
     const [updatedTrainingCoefficients, setUpdatedTrainingCoefficients] = useState<TrainingCoefficient[]>();
     const nextProblem = useMemo(() => createProblemSource(problems), [problems]);
@@ -26,7 +24,7 @@ export default function ExtraGame({gameMode, timeFormat, problems, trainingCoeff
     const {result} = game;
 
     useEffect(() => {
-        if (gameMode !== "training" || !result || savedTrainingResult.current === result) {
+        if (gameMode !== "training" || !result || result.endedEarly || savedTrainingResult.current === result) {
             return;
         }
 
@@ -80,5 +78,5 @@ export default function ExtraGame({gameMode, timeFormat, problems, trainingCoeff
         );
     }
 
-    return <GameBoard game={game} onRestart={restart} onBack={() => router.back()} />;
+    return <GameBoard game={game} onRestart={restart} onBack={game.endEarly} />;
 }
