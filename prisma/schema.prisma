@@ -18,6 +18,7 @@ model User {
   sessions      Session[]
   accounts      Account[]
   tests         Test[]
+  activeGames   ActiveGame[]
   profile       Profile?
 
   @@unique([email])
@@ -148,6 +149,21 @@ model Test {
   @@index([userId])
   @@index([gameMode, score])
   @@index([userId, gameMode, time])
+}
+
+// A ranked game that has started but not been submitted yet. The server generates the
+// problems and records the start time, so a submission can be checked against both.
+// The row is deleted when the game is submitted, which also makes each game single-use.
+model ActiveGame {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameMode  String
+  problems  Json
+  startedAt DateTime
+
+  @@index([userId])
+  @@index([startedAt])
 }
 
 model Problem {

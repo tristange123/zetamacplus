@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 import prisma from "@/lib/db/prisma";
 import { addUtcDays, getUtcDayStart } from "@/lib/time/utcDate";
+import { DAILY_GAME_MODE } from "@/lib/game/gameModeGlobals";
 import LoginPage from "../pages/LoginPage";
 
-test("daily streak carries over from yesterday and profile updates are idempotent", async ({page}) => {
+test("daily streak carries over from yesterday and a game can only be submitted once", async ({page}) => {
     test.setTimeout(90_000);
 
     const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -58,25 +59,23 @@ test("daily streak carries over from yesterday and profile updates are idempoten
     await expect(streakBadge).toHaveAttribute("aria-label", "Current streak: 2 days");
     await expect(streakBadge.locator("svg")).toHaveClass(/text-gray-400/);
 
-    const testResponse = await page.request.post("/api/test", {
+    // Today's daily, already played: the server started it just over two minutes ago.
+    const activeGame = await prisma.activeGame.create({
         data: {
-            time: addUtcDays(today, 5),
+            userId: user.id,
             gameMode: "daily",
-            score: 0,
+            problems: [],
+            startedAt: new Date(Date.now() - (DAILY_GAME_MODE.timeFormat + 1) * 1000),
         },
     });
-    expect(testResponse.ok()).toBe(true);
-    const completedTest = await testResponse.json() as {id: string};
 
-    const profileUpdate = {
-        testId: completedTest.id,
-        score: 0,
-        gameMode: "daily",
-    };
-    const firstPatch = await page.request.patch("/api/profile", {data: profileUpdate});
-    const duplicatePatch = await page.request.patch("/api/profile", {data: profileUpdate});
-    expect(firstPatch.ok()).toBe(true);
-    expect(duplicatePatch.ok()).toBe(true);
+    // The score comes from the server, so a client-sent score is ignored, and a game can only be submitted once.
+    const submission = {gameId: activeGame.id, problems: [], score: 50};
+    const firstSubmit = await page.request.post("/api/game/complete", {data: submission});
+    const duplicateSubmit = await page.request.post("/api/game/complete", {data: submission});
+    expect(firstSubmit.status()).toBe(201);
+    expect(await firstSubmit.json()).toMatchObject({score: 0});
+    expect(duplicateSubmit.status()).toBe(404);
 
     const profile = await prisma.profile.findUniqueOrThrow({
         where: {userId: user.id},

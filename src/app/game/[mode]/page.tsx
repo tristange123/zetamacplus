@@ -4,6 +4,7 @@ import ExtraGame from '@/components/game/ExtraGame';
 import { BOUNDS, EXTRA_GAME_MODES, MAIN_GAME_MODES, isExtraGameMode, isMainGameMode } from '@/lib/game/gameModeGlobals';
 import { parseCustomGameSettings } from '@/lib/game/customGame';
 import { type ProblemConfig } from '@/lib/game/generateProblem';
+import optionalSession from '@/lib/auth/optionalSession';
 
 function firstParam(value: string | string[] | undefined) {
     return Array.isArray(value) ? value[0] : value;
@@ -20,11 +21,14 @@ export default async function GamePage({
 
     if (isMainGameMode(mode)) {
         const { timeFormat, problemType } = MAIN_GAME_MODES[mode];
+        // Verified players get server-run games that are saved; guests play locally.
+        const session = await optionalSession();
         return (
             <NormalGame
                 gameMode={mode}
                 timeFormat={timeFormat}
                 problems={{ kind: 'operations', operations: BOUNDS[problemType] }}
+                ranked={session !== null}
             />
         );
     }

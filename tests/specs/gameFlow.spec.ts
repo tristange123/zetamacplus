@@ -34,8 +34,9 @@ async function playSprint(gamePage: GamePage, problems: number) {
 
 function waitForResultsSaved(page: Page) {
   return page.waitForResponse((response) => {
-    return response.request().method() === 'PATCH'
-      && new URL(response.url()).pathname === '/api/profile';
+    return response.request().method() === 'POST'
+      && new URL(response.url()).pathname === '/api/game/complete'
+      && response.status() === 201;
   });
 }
 

@@ -4,6 +4,7 @@ import requireSession from '@/lib/auth/requireSession';
 import {getDailyProblems} from '@/lib/game/dailyGame';
 import NormalGame from '@/components/game/NormalGame';
 import {DAILY_GAME_MODE} from '@/lib/game/gameModeGlobals';
+import {createActiveGame} from '@/lib/game/activeGame';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,11 +79,16 @@ export default async function DailyPage() {
         );
     }
 
+    // Today's play is claimed, so start the game on the server. Its submission is checked against it.
+    const game = await createActiveGame(session.user.id, "daily", dailyProblems);
+
     return (
         <NormalGame
             gameMode="daily"
             timeFormat={DAILY_GAME_MODE.timeFormat}
             problems={{kind: 'fixed', problems: dailyProblems}}
+            ranked
+            initialGame={game}
         />
     );
 }
