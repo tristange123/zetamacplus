@@ -180,6 +180,7 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
     const hasSidebar = userLoggedIn;
     // Sidebar width, so centered elements center in the space beside it.
     const sidebarOffset = hasSidebar ? 'lg:left-56 xl:left-64 2xl:left-72' : '';
+    const sidebarPadding = hasSidebar ? 'lg:pl-56 xl:pl-64 2xl:pl-72' : '';
     const sidebarPanel = 'fixed inset-y-0 z-40 hidden w-56 flex-col gap-5 overflow-y-auto border-gray-200/80 bg-white/55 px-3 pb-6 pt-24 backdrop-blur-md lg:flex xl:w-64 xl:gap-6 xl:px-5 2xl:w-72';
     const sidebarCard = 'rounded-xl border border-gray-200 bg-white/80 p-3 shadow-sm xl:p-4';
 
@@ -407,11 +408,11 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
     return (
         <section
             aria-busy={isStarting}
-            className={`relative min-h-[900px] pb-14 transition-opacity duration-150 ease-out motion-reduce:transition-none md:min-h-[calc(100vh-9rem)] md:pb-12 ${
+            className={`relative flex min-h-[calc(100vh-9rem)] flex-col pb-20 transition-opacity duration-150 ease-out motion-reduce:transition-none ${
                 isStarting ? 'pointer-events-none opacity-0' : 'opacity-100'
             }`}
         >
-                <div className={`absolute left-0 right-0 top-[13%] ${sidebarOffset}`}>
+                <div className={`pt-6 sm:pt-[8vh] ${sidebarPadding}`}>
                     <div className="mx-auto w-full max-w-3xl px-3 md:px-6">
                         <div className="grid grid-cols-4 border-b border-gray-200">
                             {(Object.keys(gameModeDisplay) as MainGameModeName[]).map((mode) => {
@@ -469,7 +470,7 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
                     </div>
                 </div>
 
-                <div className="absolute left-1/2 top-[40%] w-screen -translate-x-1/2 -translate-y-1/2 bg-gray-200 py-6 md:py-8">
+                <div className="relative left-1/2 mt-10 w-screen -translate-x-1/2 bg-gray-200 py-6 sm:mt-[10vh] md:py-8">
                     <div className={`mx-auto grid max-w-6xl grid-cols-2 items-center gap-3 px-4 md:gap-4 md:px-6 ${hasSidebar ? 'lg:pl-[15.5rem] xl:pl-[17.5rem] 2xl:pl-[19.5rem]' : ''}`}>
                         <span className="flex justify-self-end whitespace-nowrap text-3xl font-semibold tracking-tight text-gray-300 sm:text-4xl md:text-5xl">
                             <span className="inline-block w-36 text-center sm:w-44 md:w-56">
@@ -487,7 +488,7 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
                     </div>
                 </div>
 
-                <div className={`absolute left-0 right-0 top-[calc(40%+5rem)] ${sidebarOffset}`}>
+                <div className={`mt-8 ${sidebarPadding}`}>
                     <div className="flex justify-center">
                         <button
                             type="button"
@@ -504,7 +505,7 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
 
                                 {/* Below lg: daily under Start. lg and up: one full-height sidebar fixed to the left edge, starting under the nav (z-50). */}
                 {userLoggedIn && renderDailyCard(
-                    'absolute left-1/2 top-[calc(40%+10.5rem)] w-full max-w-md -translate-x-1/2 px-4 lg:hidden'
+                    'mx-auto mt-8 w-full max-w-md px-4 lg:hidden'
                 )}
 
                 {hasSidebar && (
@@ -517,9 +518,7 @@ export default function StartClientSide({userLoggedIn, standings, standardGamesP
                     </aside>
                 )}
 
-                {renderOtherModes(`absolute left-0 right-0 lg:top-auto lg:bottom-20 ${sidebarOffset} ${
-                    userLoggedIn ? 'top-[calc(40%+17.75rem)]' : 'top-[calc(40%+10.5rem)]'
-                }`)}
+                {renderOtherModes(`mt-8 lg:mt-auto lg:pt-10 ${sidebarPadding}`)}
 
             <footer className={`absolute bottom-0 left-0 right-0 ${sidebarOffset} flex justify-center gap-10 border-t border-gray-200 pt-5`}>
                     <Link
